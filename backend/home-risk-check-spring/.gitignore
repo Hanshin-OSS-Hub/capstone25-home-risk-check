@@ -41,11 +41,12 @@ src/main/resources/safetyscore/**/*.csv
 
 # keys
 *.pem
-src/main/resources/keys/
+secrets/
 
 # env
 .env
-.env.local
+.env.*
+!.env.example
 
 # logs
 logs/

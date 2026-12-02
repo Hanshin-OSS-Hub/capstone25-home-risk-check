@@ -1,0 +1,8 @@
+.env
+.env.*
+secrets/
+**/*.pem
+.gradle/
+out/
+logs/
+.git/

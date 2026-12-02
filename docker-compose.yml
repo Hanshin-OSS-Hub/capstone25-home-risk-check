@@ -1,63 +1,117 @@
+x-database-environment: &database-environment
+    MYSQL_DB_HOST: ${MYSQL_DB_HOST:?required}
+    MYSQL_DB_PORT: ${MYSQL_DB_PORT:?required}
+    MYSQL_DB_NAME: ${MYSQL_DB_NAME:?required}
+    MYSQL_DB_USERNAME: ${MYSQL_DB_USERNAME:?required}
+    MYSQL_DB_PASSWORD: ${MYSQL_DB_PASSWORD:?required}
+    REDIS_HOST: ${REDIS_HOST:?required}
+    REDIS_PORT: ${REDIS_PORT:?required}
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
+
 services:
-  # 1. Spring Backend
-  home-risk-check-spring:
-    build:
-      context: ./backend/home-risk-check-spring
-      dockerfile: Dockerfile
-    container_name: home-risk-check-spring
-    ports:
-      - "8080:8080"
-    env_file:
-      - ./backend/home-risk-check-spring/.env
-    depends_on:
-      - redis
-      - mysql
+    # 1. Spring Backend
+    home-risk-check-spring:
+        container_name: home-risk-check-spring
+        restart: unless-stopped
+        build:
+            context: ./backend/home-risk-check-spring
+            dockerfile: Dockerfile
+        ports:
+            - "8080:8080"
+        env_file:
+            - ./backend/home-risk-check-spring/.env
+        environment:
+            <<: *database-environment
+        secrets:
+            - public-key.pem
+            - private-key.pem
+        depends_on:
+            redis:
+                condition: service_healthy
+            mysql:
+                condition: service_healthy
 
-#  # 3. FastAPI Backend
-#  home-risk-check-fastapi:
-#    build:
-#      context: ./backend/home-risk-check-fastapi
-#      dockerfile: Dockerfile
-#    container_name: home-risk-check-fastapi
-#    ports:
-#      - "8000:8000"
-#    volumes:
-#      - ./backend/home-risk-check-fastapi:/app
-#    env_file:
-#      - ./backend/home-risk-check-fastapi/.env
-#    depends_on:
-#      - redis
-#      - mysql
+    # 2. FastAPI Backend
+    home-risk-check-fastapi:
+        container_name: home-risk-check-fastapi
+        restart: unless-stopped
+        build:
+            context: ./backend/home-risk-check-fastapi
+            dockerfile: Dockerfile
+        ports:
+            - "8000:8000"
+        env_file:
+            - ./backend/home-risk-check-fastapi/.env
+        environment:
+            <<: *database-environment
+        depends_on:
+            redis:
+                condition: service_healthy
+            mysql:
+                condition: service_healthy
 
-  # 3. Redis
-  redis:
-    image: redis:7.0-alpine
-    container_name: home-risk-check-redis
-    ports:
-      - "6379:6379"
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
-    volumes:
-      - redis-data:/data
-    restart: always
+    # 3. Redis
+    redis:
+        image: redis:7.4-alpine
+        container_name: home-risk-check-redis
+        restart: unless-stopped
+        ports:
+            - "6379:6379"
+        volumes:
+            - redis-data:/data
+        environment:
+            REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
+        command:
+            - redis-server
+            - --requirepass
+            - ${REDIS_PASSWORD:?required}
+            - --appendonly
+            - "yes"
+        healthcheck:
+            test: >-
+                REDISCLI_AUTH="$${REDIS_PASSWORD}"
+                redis-cli ping | grep -qx PONG
+            interval: 5s
+            timeout: 3s
+            retries: 5
+            start_period: 5s
 
-  # 4. MySQL
-  mysql:
-    image: mysql:8.0
-    container_name: home-risk-check-mysql
-    ports:
-      - "3330:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_DB_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DB_NAME}
-      TZ: Asia/Seoul
-    volumes:
-      - mysql-data:/var/lib/mysql
-    command:
-      --character-set-server=utf8mb4
-      --collation-server=utf8mb4_unicode_ci
-    restart: always
+    # 4. MySQL
+    mysql:
+        image: mysql:8.4
+        container_name: home-risk-check-mysql
+        restart: unless-stopped
+        ports:
+            - "3306:3306"
+        volumes:
+            - mysql-data:/var/lib/mysql
+        environment:
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?required}
+            MYSQL_DATABASE: ${MYSQL_DB_NAME:?required}
+            MYSQL_USER: ${MYSQL_DB_USERNAME:?required}
+            MYSQL_PASSWORD: ${MYSQL_DB_PASSWORD:?required}
+            TZ: Asia/Seoul
+        command:
+            - --character-set-server=utf8mb4
+            - --collation-server=utf8mb4_unicode_ci
+        healthcheck:
+            test: >-
+                MYSQL_PWD="$${MYSQL_PASSWORD}"
+                mysql -h 127.0.0.1
+                -u "$${MYSQL_USER}"
+                -D "$${MYSQL_DATABASE}"
+                -e "SELECT 1"
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
 
-# 데이터 유지를 위한 볼륨 설정
 volumes:
-  redis-data:
-  mysql-data:
+    redis-data:
+    mysql-data:
+
+secrets:
+    public-key.pem:
+        file: ./backend/home-risk-check-spring/secrets/public-key.pem
+    private-key.pem:
+        file: ./backend/home-risk-check-spring/secrets/private-key.pem

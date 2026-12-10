@@ -32,23 +32,23 @@ services:
                 condition: service_healthy
 
     # 2. FastAPI Backend
-    home-risk-check-fastapi:
-        container_name: home-risk-check-fastapi
-        restart: unless-stopped
-        build:
-            context: ./backend/home-risk-check-fastapi
-            dockerfile: Dockerfile
-        ports:
-            - "8000:8000"
-        env_file:
-            - ./backend/home-risk-check-fastapi/.env
-        environment:
-            <<: *database-environment
-        depends_on:
-            redis:
-                condition: service_healthy
-            mysql:
-                condition: service_healthy
+#    home-risk-check-fastapi:
+#        container_name: home-risk-check-fastapi
+#        restart: unless-stopped
+#        build:
+#            context: ./backend/home-risk-check-fastapi
+#            dockerfile: Dockerfile
+#        ports:
+#            - "8000:8000"
+#        env_file:
+#            - ./backend/home-risk-check-fastapi/.env
+#        environment:
+#            <<: *database-environment
+#        depends_on:
+#            redis:
+#                condition: service_healthy
+#            mysql:
+#                condition: service_healthy
 
     # 3. Redis
     redis:
@@ -91,6 +91,8 @@ services:
             MYSQL_USER: ${MYSQL_DB_USERNAME:?required}
             MYSQL_PASSWORD: ${MYSQL_DB_PASSWORD:?required}
             TZ: Asia/Seoul
+            LANG: C.UTF-8
+            LC_ALL: C.UTF-8
         command:
             - --character-set-server=utf8mb4
             - --collation-server=utf8mb4_unicode_ci

@@ -62,8 +62,8 @@ dependencies {
     implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0' //수정 필요
 
 	//aws
-	implementation 'io.awspring.cloud:spring-cloud-aws-starter:4.0.2'
-	implementation 'io.awspring.cloud:spring-cloud-aws-starter-s3:4.0.2'
+	implementation platform('io.awspring.cloud:spring-cloud-aws-dependencies:4.0.2')
+	implementation 'io.awspring.cloud:spring-cloud-aws-starter-s3'
 
 	//actuator
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'

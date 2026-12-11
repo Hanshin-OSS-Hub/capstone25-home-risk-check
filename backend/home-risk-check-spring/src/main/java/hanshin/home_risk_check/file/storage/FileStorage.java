@@ -7,4 +7,6 @@ public interface FileStorage {
     String upload(MultipartFile file);
 
     void delete(String storageKey);
+
+    String createStorageKey(MultipartFile file);
 }

@@ -45,6 +45,7 @@ public enum ErrorCode {
     EMPTY_IMAGE_REQUEST(HttpStatus.BAD_REQUEST, 400, "업로드할 이미지가 없습니다."),
     INVALID_IMAGE_TYPE(HttpStatus.BAD_REQUEST, 400, "지원하지 않는 이미지 형식입니다."),
     FILE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, 500, "파일 업로드에 실패했습니다."),
+    INVALID_IMAGE_STATUS(HttpStatus.BAD_REQUEST, 400, "처리할 수 없는 이미지입니다."),
 
     // 투표
     POST_POLL_NOT_FOUND(HttpStatus.NOT_FOUND, 404, "게시글 투표를 찾을 수 없습니다."),
